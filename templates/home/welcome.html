@@ -1,8 +1,18 @@
 {% extends "base.html" %}
 
 {% block content %}
-    <h1>Welcome to SmartNotes</h1>
-    <p>Today is {{ today }} </p>
-    <a href="{% url 'notes.list' %}" class="btn btn-primary">Checkout these smart notes!</a>
+    <section class="hero-panel text-left">
+        <p class="workspace-kicker">Semester 6 Web Programming Lab</p>
+        <h1 class="workspace-title">Welcome to SmartNotes</h1>
+        <p class="workspace-subtitle">A polished Django note-taking workspace with secure auth, tags, Markdown, search, and inline editing powered by HTMX.</p>
+        <p class="text-muted mb-4">Today is {{ today }}</p>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'notes.list' %}" class="btn-workspace btn-workspace-primary">Open workspace</a>
+            {% if not user.is_authenticated %}
+                <a href="{% url 'signup' %}" class="btn-workspace btn-workspace-secondary">Create an account</a>
+            {% endif %}
+        </div>
+    </section>
 {% endblock %}
 

@@ -1,0 +1,36 @@
+<article id="note-{{ form.instance.pk }}" class="note-card note-card-editing shadow-sm">
+    <div class="note-card-meta">
+        <span>Inline editing</span>
+        <span>Save to update instantly</span>
+    </div>
+
+    <form
+        method="post"
+        action="{% url 'notes.update' pk=form.instance.pk %}"
+        hx-post="{% url 'notes.update' pk=form.instance.pk %}"
+        hx-target="#note-{{ form.instance.pk }}"
+        hx-swap="outerHTML transition:true"
+        hx-disabled-elt="find button"
+        class="inline-note-form"
+    >
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <div class="note-card-actions mt-3">
+            <button type="submit" class="btn-workspace btn-workspace-primary">
+                <span>Save changes</span>
+                <span class="spinner-workspace htmx-indicator" aria-hidden="true"></span>
+            </button>
+            <button
+                type="button"
+                class="btn-workspace btn-workspace-secondary"
+                hx-get="{% url 'notes.detail' pk=form.instance.pk %}"
+                hx-target="#note-{{ form.instance.pk }}"
+                hx-swap="outerHTML transition:true"
+                hx-disabled-elt="this"
+            >
+                Cancel
+            </button>
+        </div>
+    </form>
+</article>

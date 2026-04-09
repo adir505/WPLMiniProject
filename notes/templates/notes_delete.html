@@ -1,10 +1,13 @@
 {% extends 'base.html' %}
 
 {% block content %}
+    <h1 class="my-4">Delete Note</h1>
+
     <form method="post">
         {% csrf_token %}
-        <p>Are you sure you want to delete "{{ notes.title }}?"</p>
+        <p>Are you sure you want to delete <strong>"{{ note.title }}"</strong>?</p>
         <p>This action can't be undone.</p>
-        <input type="submit" class="btn btn-danger" value="Confirm">
+        <input type="submit" class="btn btn-danger" value="Confirm Delete">
+        <a href="{% url 'notes.detail' pk=note.id %}" class="btn btn-secondary">Cancel</a>
     </form>
 {% endblock %}

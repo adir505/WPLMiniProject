@@ -1,14 +1,19 @@
 {% extends 'base.html' %}
 
 {% block content %}
+    <section class="panel-card form-panel text-left col-lg-8 mx-auto">
+        <p class="workspace-kicker mb-2">Focused editing</p>
+        <h1 class="mb-4">
+            {% if form.instance.pk %}Edit Note{% else %}Create Note{% endif %}
+        </h1>
 
-    <form method="post">
+        <form method="post">
             {% csrf_token %}
-{#        <input type="text" name="title" placeholder="Title">#}
-{#        <textarea name="content" placeholder="Content"></textarea>#}
-
-        <button type="submit" class="btn btn-primary my-5">Save</button>
-    </form>
-    <a href="{% url 'notes.list' %}" class = "btn btn-secondary">Cancel</a>
-    <a href="{% url 'notes.update' pk=note.id %}" class = "btn btn-secondary">Edit</a>
+            {{ form.as_p }}
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button type="submit" class="btn-workspace btn-workspace-primary">Save note</button>
+                <a href="{% url 'notes.list' %}" class="btn-workspace btn-workspace-secondary">Cancel</a>
+            </div>
+        </form>
+    </section>
 {% endblock %}

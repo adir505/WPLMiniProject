@@ -1,0 +1,65 @@
+{% load markdown_extras %}
+
+<article id="note-{{ note.id }}" class="note-card shadow-sm">
+    <div
+        class="note-card-preview"
+        hx-get="{% url 'notes.update' pk=note.id %}"
+        hx-target="#note-{{ note.id }}"
+        hx-swap="outerHTML transition:true"
+    >
+        <div class="note-card-meta">
+            <span>{{ note.created_at|date:"M d, Y" }}</span>
+            <span>Click to edit inline</span>
+        </div>
+
+        <h3 class="note-card-title">{{ note.title }}</h3>
+
+        {% if note.tags.all %}
+            <div class="note-tags-row">
+                {% for tag in note.tags.all %}
+                    <a
+                        href="{% url 'notes.list' %}?tag={{ tag.name }}"
+                        class="badge badge-info mr-1 text-white text-decoration-none tag-pill"
+                        onclick="event.stopPropagation();"
+                    >
+                        #{{ tag.name }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="note-card-markdown">{{ note.content|render_markdown|striptags|truncatechars:180 }}</div>
+    </div>
+
+    <div class="note-card-actions">
+        <button
+            type="button"
+            class="btn-workspace btn-workspace-primary"
+            hx-get="{% url 'notes.update' pk=note.id %}"
+            hx-target="#note-{{ note.id }}"
+            hx-swap="outerHTML transition:true"
+            hx-disabled-elt="this"
+        >
+            <span>Quick edit</span>
+            <span class="spinner-workspace htmx-indicator" aria-hidden="true"></span>
+        </button>
+        <a href="{% url 'notes.detail' pk=note.id %}" class="btn-workspace btn-workspace-secondary">Open</a>
+
+        <form
+            action="{% url 'notes.delete' pk=note.id %}"
+            method="post"
+            class="d-inline-block"
+            hx-post="{% url 'notes.delete' pk=note.id %}"
+            hx-target="#note-{{ note.id }}"
+            hx-swap="outerHTML swap:0.2s"
+            hx-confirm="Delete this note permanently?"
+            hx-disabled-elt="find button"
+        >
+            {% csrf_token %}
+            <button type="submit" class="btn-workspace btn-workspace-danger">
+                <span>Delete</span>
+                <span class="spinner-workspace htmx-indicator" aria-hidden="true"></span>
+            </button>
+        </form>
+    </div>
+</article>

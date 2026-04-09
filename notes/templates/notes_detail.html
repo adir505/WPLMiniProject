@@ -1,9 +1,26 @@
 {% extends 'base.html' %}
+{% load markdown_extras %}
+
 {% block content %}
-    <div class="border round">
-    <h1 class="my-5">{{ note.title }}</h1>
-    <p>{{ note.content }}</p>
+    <section class="panel-card note-detail-card text-left">
+        <p class="workspace-kicker mb-2">Detailed view</p>
+        <h1 class="mb-3">{{ note.title }}</h1>
+        <p class="text-muted">Created on {{ note.created_at|date:"M d, Y H:i" }}</p>
+
+        {% if note.tags.all %}
+            <div class="mb-3">
+                {% for tag in note.tags.all %}
+                    <a href="{% url 'notes.list' %}?tag={{ tag.name }}" class="badge badge-info mr-1 text-white text-decoration-none tag-pill">#{{ tag.name }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="markdown-body mb-0">{{ note.content|render_markdown }}</div>
+    </section>
+
+    <div class="mt-4 d-flex flex-wrap gap-2 justify-content-center justify-content-md-start">
+        <a href="{% url 'notes.update' pk=note.id %}" class="btn-workspace btn-workspace-primary">Edit</a>
+        <a href="{% url 'notes.delete' pk=note.id %}" class="btn-workspace btn-workspace-danger">Delete</a>
+        <a href="{% url 'notes.list' %}" class="btn-workspace btn-workspace-secondary">Back</a>
     </div>
-    <a href="{% url 'notes:edit' note.id %}" class="btn btn-primary">Edit</a>
-    <a href="{% url 'notes:delete' note.id %}" class="btn btn-danger">Delete</a>
 {% endblock %}

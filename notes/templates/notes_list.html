@@ -1,15 +1,85 @@
 {% extends 'base.html' %}
 
 {% block content %}
-    <h1 class="my-5">These are the notes:</h1>
-    <div class="row row-cols3 g-2">
-        {% for note in notes %}
-        <div class="col">
-            <div class="p-3 border">
-                <a href="{% url 'notes.detail' pk=note.id %}" class="test-dark text-decoration-none"><h3>{{ note.title }}</h3></a>
-                {{ note.content|truncatechars:10 }}
-            </div>
+    <section class="workspace-header text-left">
+        <div>
+            <p class="workspace-kicker">Modern workspace</p>
+            <h1 class="workspace-title">Your Smart Notes</h1>
+            <p class="workspace-subtitle">A cleaner, faster note board with tags, Markdown previews, inline edits, and instant filtering.</p>
         </div>
-    </div>
-        {% endfor %}
+        <a href="{% url 'notes.new' %}" class="btn-workspace btn-workspace-primary workspace-create-btn">+ New note</a>
+    </section>
+
+    <section class="workspace-toolbar panel-card text-left mb-4">
+        <form method="get">
+            <div class="form-row align-items-end mb-0">
+                <div class="form-group col-lg-6 mb-2 mb-lg-0">
+                    <label for="id_q">Search notes</label>
+                    <input
+                        type="text"
+                        name="q"
+                        id="id_q"
+                        value="{{ search_query }}"
+                        class="form-control"
+                        placeholder="Search by title, content, or tag"
+                    >
+                </div>
+                <div class="form-group col-lg-4 mb-2 mb-lg-0">
+                    <label for="id_tag">Filter by tag</label>
+                    <select name="tag" id="id_tag" class="form-control">
+                        <option value="">All tags</option>
+                        {% for tag in available_tags %}
+                            <option value="{{ tag.name }}" {% if selected_tag == tag.name %}selected{% endif %}>#{{ tag.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group col-lg-2 mb-0">
+                    <button type="submit" class="btn-workspace btn-workspace-primary btn-block justify-content-center">Apply</button>
+                </div>
+            </div>
+        </form>
+
+        {% if search_query or selected_tag %}
+            <p class="workspace-active-filters mb-0 mt-3">
+                Showing results
+                {% if search_query %}for <strong>“{{ search_query }}”</strong>{% endif %}
+                {% if selected_tag %}tagged with <strong>#{{ selected_tag }}</strong>{% endif %}
+                — <a href="{% url 'notes.list' %}">Clear filters</a>
+            </p>
+        {% endif %}
+    </section>
+
+    {% if notes %}
+        <section class="notes-masonry">
+            {% for note in notes %}
+                {% include 'partials/note_card.html' with note=note %}
+            {% endfor %}
+        </section>
+    {% else %}
+        <section class="panel-card empty-state text-center">
+            <div class="empty-state-illustration" aria-hidden="true">
+                <svg viewBox="0 0 220 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="20" y="24" width="82" height="92" rx="18" fill="#EEF2FF"/>
+                    <rect x="36" y="40" width="50" height="10" rx="5" fill="#6366F1" opacity="0.55"/>
+                    <rect x="36" y="58" width="44" height="8" rx="4" fill="#CBD5F5"/>
+                    <rect x="36" y="72" width="32" height="8" rx="4" fill="#CBD5F5"/>
+                    <rect x="118" y="12" width="82" height="92" rx="18" fill="#ECFEFF"/>
+                    <rect x="134" y="30" width="50" height="10" rx="5" fill="#06B6D4" opacity="0.5"/>
+                    <rect x="134" y="48" width="40" height="8" rx="4" fill="#BAE6FD"/>
+                    <rect x="134" y="62" width="48" height="8" rx="4" fill="#BAE6FD"/>
+                    <circle cx="168" cy="108" r="18" fill="#F5D0FE"/>
+                    <path d="M164 108L167 111L173 104" stroke="#9333EA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            {% if search_query or selected_tag %}
+                <h2>No matches yet</h2>
+                <p>No notes matched your current search or selected tag.</p>
+                <a href="{% url 'notes.list' %}" class="btn-workspace btn-workspace-secondary">Clear filters</a>
+            {% else %}
+                <h2>Your workspace is clear</h2>
+                <p>Capture your first thought and start building your note board.</p>
+                <a href="{% url 'notes.new' %}" class="btn-workspace btn-workspace-primary">Create your first note</a>
+            {% endif %}
+        </section>
+    {% endif %}
 {% endblock %}

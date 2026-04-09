@@ -1,63 +1,123 @@
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.db.models import Q
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
-from .models import Notes
-from django.http import Http404
-from django.views.generic import ListView, DetailView, CreateView, UpdateView
-from .forms import NotesForm
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from django.views.generic.edit import DeleteView
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpResponseRedirect
+
+from .forms import NotesForm
+from .models import Notes, Tag
 
 
-# Create your views here.
+class NoteOwnerMixin(LoginRequiredMixin, UserPassesTestMixin):
+    login_url = reverse_lazy('login')
+
+    def get_queryset(self):
+        return Notes.objects.filter(user=self.request.user)
+
+    def test_func(self):
+        note = self.get_object()
+        return self.request.user == note.user
+
 
 class NotesCreateView(LoginRequiredMixin, CreateView):
     model = Notes
-    # template_name = 'notes_form.html'
-    # fields = ['title', 'content']
     form_class = NotesForm
-    success_url = '/smart/notes'
+    template_name = 'notes_form.html'
+    success_url = reverse_lazy('notes.list')
+    login_url = reverse_lazy('login')
 
     def form_valid(self, form):
-        self.object = form.save(commit=False)
-        self.object.user = self.request.user
-        self.object.save()
-        return HttpResponseRedirect(self.get_success_url())
+        form.instance.user = self.request.user
+        response = super().form_valid(form)
+        form.save_tags(self.object)
+        return response
 
 
-class NotesUpdateView(UpdateView):
+class NotesUpdateView(NoteOwnerMixin, UpdateView):
     model = Notes
     form_class = NotesForm
-    success_url = '/smart/notes'
+    template_name = 'notes_form.html'
+    success_url = reverse_lazy('notes.list')
+
+    def get_template_names(self):
+        if self.request.headers.get('HX-Request') == 'true':
+            return ['partials/note_inline_form.html']
+        return [self.template_name]
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['note'] = self.object
+        return context
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        form.save_tags(self.object)
+        if self.request.headers.get('HX-Request') == 'true':
+            return render(self.request, 'partials/note_card.html', {'note': self.object})
+        return response
+
+    def form_invalid(self, form):
+        if self.request.headers.get('HX-Request') == 'true':
+            return self.render_to_response(self.get_context_data(form=form))
+        return super().form_invalid(form)
 
 
-class NotesDeleteView(DeleteView):
+class NotesDeleteView(NoteOwnerMixin, DeleteView):
     model = Notes
-    success_url = '/smart/notes'
+    template_name = 'notes_delete.html'
+    context_object_name = 'note'
+    success_url = reverse_lazy('notes.list')
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        success_url = self.get_success_url()
+        self.object.delete()
+
+        if request.headers.get('HX-Request') == 'true':
+            return HttpResponse('')
+
+        return HttpResponseRedirect(success_url)
 
 
 class NotesListView(LoginRequiredMixin, ListView):
     model = Notes
     template_name = 'notes_list.html'
     context_object_name = 'notes'
-    login_url = '/admin'
+    login_url = reverse_lazy('login')
 
     def get_queryset(self):
-        return self.request.user.notes.all()
+        queryset = self.request.user.notes.prefetch_related('tags').order_by('-created_at')
+        query = self.request.GET.get('q', '').strip()
+        tag = self.request.GET.get('tag', '').strip().lower()
+
+        if query:
+            queryset = queryset.filter(
+                Q(title__icontains=query)
+                | Q(content__icontains=query)
+                | Q(tags__name__icontains=query)
+            )
+
+        if tag:
+            queryset = queryset.filter(tags__name__iexact=tag)
+
+        return queryset.distinct()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['search_query'] = self.request.GET.get('q', '').strip()
+        context['selected_tag'] = self.request.GET.get('tag', '').strip().lower()
+        context['available_tags'] = Tag.objects.filter(notes__user=self.request.user).distinct()
+        return context
 
 
-class NotesDetailView(DetailView):
+class NotesDetailView(NoteOwnerMixin, DetailView):
     model = Notes
     template_name = 'notes_detail.html'
     context_object_name = 'note'
 
-# def list(request):
-#     all_notes = Notes.objects.all()
-#     return render(request, 'notes_list.html', {'notes': all_notes})
-
-
-# def detail(request, note_id):
-#     try:
-#         note = Notes.objects.get(pk=note_id)
-#     except Notes.DoesNotExist:
-#         raise Http404('Note does not exist')
-#     return render(request, 'notes_detail.html', {'note': note})
+    def get_template_names(self):
+        if self.request.headers.get('HX-Request') == 'true':
+            return ['partials/note_card.html']
+        return [self.template_name]
